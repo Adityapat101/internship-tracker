@@ -38,7 +38,7 @@ I'll check invalid choices and dates, handle a missing file on the first run, an
 
 ## 2.3: Build plan
 
-See [the nine steps](plan.md). Only step 1 is done so far.
+See [the nine steps](plan.md). Steps 1 and 2 are done.
 
 ## 2.4: Diagram
 
