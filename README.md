@@ -2,7 +2,7 @@
 
 A Java terminal program to keep my internship applications and important dates in one place.
 
-The program displays sample internships with their application statuses, deadlines, and follow-up dates.
+The program lets you add and view internships from a terminal menu. Each new entry starts with the status Interested.
 
 ## First version
 
@@ -35,9 +35,9 @@ javac -d out src/*.java
 java -cp out Main
 ```
 
-The program prints `Internship Tracker` and two sample internships, then exits.
+Choose 1 to enter a company and role, 2 to view your internships, or 3 to exit. The list starts empty each time you run the program.
 
-Run `sh tests/sample-output.sh` to check the terminal output.
+Run `sh tests/menu.sh` to check the terminal menu.
 
 ## Notes
 
@@ -46,4 +46,4 @@ Run `sh tests/sample-output.sh` to check the terminal output.
 - [Build plan](docs/plan.md)
 - [Diagram draft](docs/diagram.png) / [draw.io source](docs/diagram.drawio)
 
-The program starts in `src/Main.java`, which stores the sample entries in an `ArrayList<Internship>`. I plan to use a separate class to save and load entries. Personal records will go in `data/`, which is ignored by Git.
+The program starts in `src/Main.java`, which stores entries in an `ArrayList<Internship>` while the program runs. I plan to use a separate class to save and load entries. Personal records will go in `data/`, which is ignored by Git.
