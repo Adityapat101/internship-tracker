@@ -1,0 +1,153 @@
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.LocalDate;
+import java.util.List;
+
+public class BackendTest {
+    public static void main(String[] args) throws IOException {
+        Path work = Path.of(args[0]);
+        testRestartAndUpdates(work.resolve("new").resolve("internships.tsv"));
+        testSparseIds(work.resolve("sparse.tsv"));
+        testUpcomingDates(work.resolve("upcoming.tsv"));
+        testInvalidRecords(work.resolve("invalid.tsv"));
+        testUnreadablePath(work.resolve("directory.tsv"));
+        System.out.println("Backend tests passed.");
+    }
+
+    private static void testRestartAndUpdates(Path file) throws IOException {
+        InternshipTracker tracker = new InternshipTracker(file);
+        check(!Files.exists(file), "Creating a tracker should not create a data file.");
+        check(tracker.list().isEmpty(), "First run should be empty.");
+
+        Internship first = tracker.add("  Café Labs  ", "  Software Intern  ", "");
+        Internship second = tracker.add("Harbor Analytics", "Data Intern", "");
+        check(first.getId() == 1 && second.getId() == 2, "New IDs should start at 1.");
+        check(first.getCompany().equals("Café Labs") && first.getRole().equals("Software Intern"),
+                "Company and role should be trimmed.");
+        check(second.getStatus() == Internship.Status.INTERESTED, "New internships should be Interested.");
+
+        String link = "https://example.org/internship";
+        String notes = "  Ask about the summer start date.  ";
+        tracker.update(second.getId(), "status", "aPpLiEd");
+        tracker.update(second.getId(), "link", link);
+        tracker.update(second.getId(), "deadline", "2028-02-29");
+        tracker.update(second.getId(), "follow-up", "2028-03-03");
+        Internship updated = tracker.update(second.getId(), "notes", notes);
+        check(updated.getId() == second.getId() && updated.getRole().equals("Data Intern")
+                && updated.getCompany().equals("Harbor Analytics"), "Updates should preserve identity.");
+
+        String saved = Files.readString(file);
+        expectInvalidUpdate(tracker, 99, "status", "OFFER");
+        expectInvalidUpdate(tracker, second.getId(), "deadline", "2027-02-29");
+        expectInvalidUpdate(tracker, second.getId(), "notes", "Extra\tcolumn");
+        check(Files.readString(file).equals(saved), "Invalid updates should leave the file alone.");
+
+        List<Internship> loaded = new InternshipTracker(file).list();
+        check(loaded.size() == 2, "Restart should restore both records.");
+        Internship unchanged = loaded.get(0);
+        check(unchanged.getId() == 1 && unchanged.getCompany().equals("Café Labs"),
+                "Restart should restore stable IDs and Unicode text.");
+        check(unchanged.getStatus() == Internship.Status.INTERESTED && unchanged.getLink().isEmpty()
+                && unchanged.getDeadline() == null && unchanged.getFollowUpDate() == null
+                && unchanged.getNotes().isEmpty(), "The first entry should keep all its original fields.");
+        Internship restored = loaded.get(1);
+        check(restored.getStatus() == Internship.Status.APPLIED && restored.getLink().equals(link)
+                && restored.getNotes().equals(notes), "Status, link, and untrimmed notes should survive restart.");
+        check(restored.getDeadline().equals(LocalDate.of(2028, 2, 29))
+                && restored.getFollowUpDate().equals(LocalDate.of(2028, 3, 3)),
+                "Both dates should survive restart.");
+
+        tracker.update(second.getId(), "notes", "");
+        tracker.update(second.getId(), "follow-up", "");
+        Internship cleared = new InternshipTracker(file).list().get(1);
+        check(cleared.getFollowUpDate() == null && cleared.getNotes().isEmpty(),
+                "Empty values should clear optional fields, including trailing TSV columns.");
+    }
+
+    private static void testSparseIds(Path file) throws IOException {
+        Files.writeString(file, "7\tHarbor\tIntern\tINTERESTED\t\t\t\t\n"
+                + "3\tMaple\tIntern\tAPPLIED\t\t\t\t\n");
+        InternshipTracker tracker = new InternshipTracker(file);
+        check(tracker.add("Northstar", "Intern", "").getId() == 8,
+                "New IDs should follow the highest saved ID.");
+        check(new InternshipTracker(file).list().stream().map(Internship::getId).toList()
+                .equals(List.of(7, 3, 8)), "Round-trip should preserve all IDs and insertion order.");
+
+        Files.writeString(file, "");
+        check(new InternshipTracker(file).list().isEmpty(), "An empty file should load as an empty list.");
+    }
+
+    private static void testUpcomingDates(Path file) throws IOException {
+        InternshipTracker tracker = new InternshipTracker(file);
+        LocalDate today = LocalDate.of(2027, 1, 10);
+        check(tracker.upcoming(today).isEmpty(), "An empty tracker should have no upcoming dates.");
+        int first = tracker.add("Maple", "Intern", "").getId();
+        int second = tracker.add("Harbor", "Intern", "").getId();
+        int third = tracker.add("Northstar", "Intern", "").getId();
+
+        tracker.update(first, "deadline", "2027-01-12");
+        tracker.update(first, "follow-up", "2027-01-12");
+        tracker.update(second, "deadline", "2027-01-09");
+        tracker.update(second, "follow-up", "2027-01-10");
+        tracker.update(third, "deadline", "2027-01-12");
+
+        List<String> events = tracker.upcoming(today).stream()
+                .map(event -> event.date() + " " + event.internship().getId() + " " + event.kind())
+                .toList();
+        check(events.equals(List.of("2027-01-10 2 Follow-up", "2027-01-12 1 Deadline",
+                "2027-01-12 1 Follow-up", "2027-01-12 3 Deadline")),
+                "Upcoming dates should include today, omit past or absent dates, and sort ties.");
+    }
+
+    private static void testInvalidRecords(Path file) throws IOException {
+        String valid = "7\tHarbor\tIntern\tINTERESTED\t\t\t\t\n";
+        expectInvalidFile(file, "0\tMaple\tIntern\tINTERESTED\t\t\t\t\n", 1);
+        expectInvalidFile(file, valid + valid, 2);
+        expectInvalidFile(file, valid + "8\tMaple\tIntern\tINTERESTED\t\t2027-02-29\t\t\n", 2);
+        expectInvalidFile(file, valid + "8\tMaple\tIntern\tUNKNOWN\t\t\t\t\n", 2);
+        expectInvalidFile(file, valid + "8\tMaple\tIntern\n", 2);
+    }
+
+    private static void testUnreadablePath(Path directory) throws IOException {
+        Files.createDirectory(directory);
+        try {
+            new InternshipTracker(directory).list();
+            throw new AssertionError("A directory is not a missing data file.");
+        } catch (IOException expected) {
+            check(Files.isDirectory(directory), "A failed load should preserve the directory.");
+        }
+    }
+
+    private static void expectInvalidFile(Path file, String contents, int line) throws IOException {
+        Files.writeString(file, contents);
+        try {
+            new InternshipTracker(file).list();
+            throw new AssertionError("Malformed records should fail to load.");
+        } catch (IOException e) {
+            check(e.getMessage().contains("line " + line), "Load failures should identify the bad line.");
+        }
+        try {
+            new InternshipTracker(file).add("Northstar", "Intern", "");
+            throw new AssertionError("Adding to a malformed file should fail.");
+        } catch (IOException e) {
+            check(Files.readString(file).equals(contents), "Load errors must not overwrite existing data.");
+        }
+    }
+
+    private static void expectInvalidUpdate(InternshipTracker tracker, int id, String field, String value)
+            throws IOException {
+        try {
+            tracker.update(id, field, value);
+            throw new AssertionError("Expected invalid update to be rejected: " + field);
+        } catch (IllegalArgumentException expected) {
+            // The update must fail before the stored record changes.
+        }
+    }
+
+    private static void check(boolean condition, String message) {
+        if (!condition) {
+            throw new AssertionError(message);
+        }
+    }
+}

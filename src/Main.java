@@ -1,10 +1,26 @@
-import java.util.ArrayList;
+import java.io.IOException;
+import java.nio.file.Path;
 import java.util.Scanner;
 
 public class Main {
     public static void main(String[] args) {
+        InternshipTracker tracker = new InternshipTracker(Path.of("data", "internships.tsv"));
+        try {
+            if (args.length == 0) {
+                runMenu(tracker);
+            } else {
+                TrackerCommands.run(tracker, args);
+            }
+        } catch (IOException | IllegalArgumentException e) {
+            System.err.println("Internship Tracker: " + e.getMessage());
+            System.exit(1);
+        }
+    }
+
+    private static void runMenu(InternshipTracker tracker) throws IOException {
+        // Check the saved entries when opening the menu so a bad file is reported right away.
+        tracker.list();
         System.out.println("Internship Tracker");
-        ArrayList<Internship> internships = new ArrayList<>();
 
         try (Scanner scanner = new Scanner(System.in)) {
             while (true) {
@@ -19,14 +35,9 @@ public class Main {
 
                 String choice = scanner.nextLine().strip();
                 if (choice.equals("1")) {
-                    addInternship(scanner, internships);
+                    addInternship(scanner, tracker);
                 } else if (choice.equals("2")) {
-                    if (internships.isEmpty()) {
-                        System.out.println("No internships yet.");
-                    }
-                    for (Internship internship : internships) {
-                        printInternship(internship);
-                    }
+                    TrackerCommands.printInternships(tracker.list());
                 } else if (choice.equals("3")) {
                     break;
                 } else {
@@ -37,46 +48,23 @@ public class Main {
         System.out.println("Goodbye!");
     }
 
-    private static void addInternship(Scanner scanner, ArrayList<Internship> internships) {
+    private static void addInternship(Scanner scanner, InternshipTracker tracker) throws IOException {
         System.out.println("Company:");
         if (!scanner.hasNextLine()) {
             return;
         }
-        String company = scanner.nextLine().strip();
+        String company = scanner.nextLine();
 
         System.out.println("Role:");
         if (!scanner.hasNextLine()) {
             return;
         }
-        String role = scanner.nextLine().strip();
-
-        if (company.isEmpty() || role.isEmpty()) {
-            System.out.println("Company and role are required.");
-            return;
-        }
-
-        int id = internships.size() + 1;
-        internships.add(new Internship(id, company, role, Internship.Status.INTERESTED, "",
-                null, null, ""));
-        System.out.println("Added internship #" + id + ".");
-    }
-
-    private static void printInternship(Internship internship) {
-        System.out.println();
-        System.out.println("#" + internship.getId() + " " + internship.getRole()
-                + " at " + internship.getCompany());
-        System.out.println("  Status: " + internship.getStatus());
-        if (!internship.getLink().isBlank()) {
-            System.out.println("  Link: " + internship.getLink());
-        }
-        if (internship.getDeadline() != null) {
-            System.out.println("  Deadline: " + internship.getDeadline());
-        }
-        if (internship.getFollowUpDate() != null) {
-            System.out.println("  Follow-up: " + internship.getFollowUpDate());
-        }
-        if (!internship.getNotes().isBlank()) {
-            System.out.println("  Notes: " + internship.getNotes());
+        String role = scanner.nextLine();
+        try {
+            Internship internship = tracker.add(company, role, "");
+            System.out.println("Added internship #" + internship.getId() + ".");
+        } catch (IllegalArgumentException e) {
+            System.out.println(e.getMessage());
         }
     }
 }

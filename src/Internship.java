@@ -12,14 +12,35 @@ public class Internship {
 
     public Internship(int id, String company, String role, Status status, String link,
             LocalDate deadline, LocalDate followUpDate, String notes) {
+        if (id < 1) {
+            throw new IllegalArgumentException("The ID must be a positive number.");
+        }
+        checkText(company, "Company", true);
+        checkText(role, "Role", true);
+        checkText(link, "Link", false);
+        checkText(notes, "Notes", false);
+        if (status == null) {
+            throw new IllegalArgumentException("Status is required.");
+        }
+
         this.id = id;
-        this.company = company;
-        this.role = role;
+        this.company = company.strip();
+        this.role = role.strip();
         this.status = status;
         this.link = link;
         this.deadline = deadline;
         this.followUpDate = followUpDate;
         this.notes = notes;
+    }
+
+    private static void checkText(String value, String label, boolean required) {
+        if (value == null || (required && value.isBlank())) {
+            throw new IllegalArgumentException(label + " is required.");
+        }
+        // Tabs and line breaks are reserved for separating fields and records in the file.
+        if (value.contains("\t") || value.contains("\n") || value.contains("\r")) {
+            throw new IllegalArgumentException(label + " cannot contain tabs or line breaks.");
+        }
     }
 
     public int getId() {

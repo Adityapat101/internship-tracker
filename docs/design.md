@@ -38,11 +38,11 @@ I'll check invalid choices and dates, handle a missing file on the first run, an
 
 ## 2.3: Build plan
 
-See [the nine steps](plan.md). Steps 1 through 3 are done.
+See [the nine steps](plan.md). The backend reference branch keeps the original menu and provides additional operations as command-line commands. It saves after each successful add or update.
 
 ## 2.4: Diagram
 
-This is an AI-generated reference draft. I still need to draw the final diagram myself for section 2.4. The tracking features shown also still need to be built.
+This is an AI-generated reference draft. It shows the original menu plan, including operations that the backend reference branch exposes as command-line commands.
 
 ![Simple reference draft of the internship tracker diagram](diagram.png)
 

@@ -1,6 +1,6 @@
 # Build plan
 
-Each step is planned as one Git commit. Steps 1 through 3 are done. I'll check input as I go, then do another pass in step 8.
+The backend reference branch covers these nine steps. It keeps the original terminal menu and uses command-line arguments for updating entries and viewing dates. Successful edits are saved immediately.
 
 1. **Set up the project.** Add the Java starter, GitHub repo, README, and planning notes. Compile and run the starter.
 2. **Make the `Internship` class.** Add the ID, company, role, status, link, dates, and notes. Put a few made-up entries in an `ArrayList` and display them.

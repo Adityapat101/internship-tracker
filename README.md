@@ -1,33 +1,22 @@
 # Internship Tracker
 
-A Java terminal program to keep my internship applications and important dates in one place.
+A Java program for tracking internship applications and important dates.
 
-The program lets you add and view internships from a terminal menu. Each new entry starts with the status Interested.
+## The Problem
 
-## First version
+Job postings, application updates, and follow-up dates often live in different places. The tracker keeps those details together so you can check what comes next.
 
-- Add an internship with the company and role.
-- View the list of internships.
-- Update application statuses, notes, and follow-up dates.
-- Show deadlines and follow-ups from soonest to latest.
-- Save the list to a file and load it next time.
+## How It Works
 
-## Later
+The terminal menu and command-line commands both use the same Java backend. Each entry has an ID, company, role, status, and optional link, deadline, follow-up date, and notes. The tracker saves entries to `data/internships.tsv` relative to the folder you run it from. Git ignores that folder.
 
-- Search by company or role and filter by status.
-- Export to CSV.
-- Add desktop or email reminders.
-- Make a simple graphical interface.
+The program uses Java's standard library for input, dates, sorting, and file storage. It requires Java 21 or newer. Git is only needed to get the source. No dependencies or account setup are required.
 
-## Tools
-
-- Java 21 or newer.
-- Java's built-in tools: `Scanner`, `ArrayList`, `LocalDate`, `DateTimeFormatter`, `Comparator`, `Files`, and `Path`.
-- VS Code, Git, and GitHub. No extra libraries or API needed.
+[Design and planning diagram](docs/design.md)
 
 ## Run it
 
-From the project folder:
+Open the `backend-reference` checkout in a terminal and run the following from the project folder.
 
 ```sh
 mkdir -p out
@@ -35,9 +24,37 @@ javac -d out src/*.java
 java -cp out Main
 ```
 
-Choose 1 to enter a company and role, 2 to view your internships, or 3 to exit. The list starts empty each time you run the program.
+In the menu, choose 1 to add an internship, 2 to view saved entries, or 3 to exit. Changes are saved immediately.
 
-Run `sh tests/menu.sh` to check the terminal menu.
+You can run actions directly from the terminal as well.
+
+```sh
+java -cp out Main add "Maple Robotics" "Software Intern"
+java -cp out Main list
+java -cp out Main update 1 status Applied
+java -cp out Main update 1 notes "Ask about the next round"
+java -cp out Main update 1 deadline 2027-12-15
+java -cp out Main update 1 follow-up 2027-12-10
+java -cp out Main upcoming
+```
+
+The add command prints `Added internship #1.` on the first run. Use the actual ID shown by your list when updating. Upcoming dates include today and are listed from earliest to latest.
+
+Status can be Interested, Applied, Interviewing, Offer, or Rejected. Dates use `YYYY-MM-DD`. Use `""` to clear a link, date, or note. Tabs and line breaks are rejected in the text fields because they separate data in the TSV file.
+
+## Tests
+
+Run `sh tests/backend.sh` and `sh tests/menu.sh`. Both tests use temporary directories.
+
+## Roadmap
+
+- [x] Add and view applications.
+- [x] Update applications by ID.
+- [x] Save and load entries.
+- [x] Show upcoming deadlines and follow-ups.
+- [ ] Search by company or role and filter by status.
+- [ ] Export to CSV.
+- [ ] Add reminders.
 
 ## Notes
 
@@ -45,5 +62,3 @@ Run `sh tests/menu.sh` to check the terminal menu.
 - [Feature matrix](docs/matrix.md)
 - [Build plan](docs/plan.md)
 - [Diagram draft](docs/diagram.png) / [draw.io source](docs/diagram.drawio)
-
-The program starts in `src/Main.java`, which stores entries in an `ArrayList<Internship>` while the program runs. I plan to use a separate class to save and load entries. Personal records will go in `data/`, which is ignored by Git.
