@@ -1,6 +1,5 @@
 import java.io.IOException;
 import java.nio.channels.FileChannel;
-import java.nio.channels.FileLock;
 import java.nio.file.Files;
 import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
@@ -47,21 +46,17 @@ final class InternshipStore {
     }
 
     Internship edit(Function<ArrayList<Internship>, Internship> change) throws IOException {
-        // Serialize edits so two runs cannot read the same old list and lose one update.
+        // Hold the lock from load to save so two runs can't overwrite each other.
         synchronized (InternshipStore.class) {
             Files.createDirectories(file.getParent());
             Path lockFile = file.resolveSibling(file.getFileName() + ".lock");
             try (FileChannel channel = FileChannel.open(lockFile,
                     StandardOpenOption.CREATE, StandardOpenOption.WRITE)) {
-                FileLock lock = channel.lock();
-                try {
-                    ArrayList<Internship> internships = load();
-                    Internship result = change.apply(internships);
-                    save(internships);
-                    return result;
-                } finally {
-                    lock.release();
-                }
+                channel.lock();
+                ArrayList<Internship> internships = load();
+                Internship result = change.apply(internships);
+                save(internships);
+                return result;
             }
         }
     }
@@ -80,7 +75,7 @@ final class InternshipStore {
                     internship.getNotes()));
         }
 
-        // Replace the old file only after writing a complete copy next to it.
+        // Finish writing the new file before replacing the old one.
         Path tempFile = Files.createTempFile(file.getParent(), "internships-", ".tmp");
         try {
             Files.write(tempFile, lines);

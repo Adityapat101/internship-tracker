@@ -4,6 +4,7 @@ import java.net.URI;
 import java.net.URLConnection;
 import java.util.ArrayList;
 import java.util.List;
+import javax.xml.parsers.DocumentBuilder;
 import javax.xml.parsers.DocumentBuilderFactory;
 import javax.xml.parsers.ParserConfigurationException;
 import org.w3c.dom.Element;
@@ -34,9 +35,9 @@ final class InternshipFeed {
         try {
             DocumentBuilderFactory factory = DocumentBuilderFactory.newDefaultInstance();
             factory.setNamespaceAware(true);
-            // The feed comes from the internet and only needs ordinary XML tags.
+            // Block XML instructions that could try to read other files.
             factory.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true);
-            var parser = factory.newDocumentBuilder();
+            DocumentBuilder parser = factory.newDocumentBuilder();
             parser.setErrorHandler(new DefaultHandler());
             Element feed = parser.parse(response).getDocumentElement();
             if (!feed.getTagName().equals("rss")) {
@@ -47,12 +48,16 @@ final class InternshipFeed {
             NodeList items = feed.getElementsByTagName("item");
             for (int i = 0; i < items.getLength(); i++) {
                 Element item = (Element) items.item(i);
-                String title = text(item, null, "title");
-                String link = text(item, null, "link");
-                String type = text(item, JOBICY_NAMESPACE, "job_type");
-                if (type.equalsIgnoreCase("Internship") && !title.isEmpty() && !link.isEmpty()) {
-                    String company = text(item, JOBICY_NAMESPACE, "company");
-                    String location = text(item, JOBICY_NAMESPACE, "location");
+                String type = tagText(item, JOBICY_NAMESPACE, "job_type");
+                if (!type.equalsIgnoreCase("Internship")) {
+                    continue;
+                }
+
+                String title = tagText(item, null, "title");
+                String link = tagText(item, null, "link");
+                if (!title.isEmpty() && !link.isEmpty()) {
+                    String company = tagText(item, JOBICY_NAMESPACE, "company");
+                    String location = tagText(item, JOBICY_NAMESPACE, "location");
                     postings.add(new Posting(title, company, location, link));
                 }
             }
@@ -62,7 +67,7 @@ final class InternshipFeed {
         }
     }
 
-    private static String text(Element item, String namespace, String name) {
+    private static String tagText(Element item, String namespace, String name) {
         Node field = item.getElementsByTagNameNS(namespace, name).item(0);
         return field == null ? "" : field.getTextContent().strip();
     }

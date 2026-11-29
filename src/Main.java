@@ -19,7 +19,7 @@ public class Main {
     }
 
     private static void runMenu(InternshipTracker tracker) throws IOException {
-        // Check the saved entries when opening the menu so a bad file is reported right away.
+        // Catch a bad save file before showing the menu.
         tracker.list();
         System.out.println("Internship Tracker");
 
@@ -36,16 +36,14 @@ public class Main {
                 }
 
                 String choice = scanner.nextLine().strip();
-                if (choice.equals("1")) {
-                    addInternship(scanner, tracker);
-                } else if (choice.equals("2")) {
-                    showLiveInternships(scanner);
-                } else if (choice.equals("3")) {
+                if (choice.equals("3")) {
                     break;
-                } else if (choice.equals("4")) {
-                    TrackerCommands.printInternships(tracker.list());
-                } else {
-                    System.out.println("Choose 1, 2, 3, or 4.");
+                }
+                switch (choice) {
+                    case "1" -> addInternship(scanner, tracker);
+                    case "2" -> showLiveInternships(scanner);
+                    case "4" -> TrackerCommands.printInternships(tracker.list());
+                    default -> System.out.println("Choose 1, 2, 3, or 4.");
                 }
             }
         }
@@ -55,6 +53,7 @@ public class Main {
     private static void showLiveInternships(Scanner scanner) {
         System.out.println("Looking up live internships...");
         try {
+            // Fetch once so all pages use the same results.
             List<InternshipFeed.Posting> postings = InternshipFeed.fetch();
             int next = TrackerCommands.printLivePage(postings, 0);
             while (next < postings.size()) {

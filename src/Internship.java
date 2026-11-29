@@ -37,7 +37,7 @@ public class Internship {
         if (value == null || (required && value.isBlank())) {
             throw new IllegalArgumentException(label + " is required.");
         }
-        // Tabs and line breaks are reserved for separating fields and records in the file.
+        // Tabs split fields and new lines split entries in the save file.
         if (value.contains("\t") || value.contains("\n") || value.contains("\r")) {
             throw new IllegalArgumentException(label + " cannot contain tabs or line breaks.");
         }
