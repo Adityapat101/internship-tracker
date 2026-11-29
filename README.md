@@ -60,9 +60,9 @@ To track a result, pass the company, title, and link to `Main add COMPANY ROLE L
 
 [Jobicy RSS feed documentation](https://jobicy.com/jobs-rss-feed#rss)
 
-## Tests
+## Quick check
 
-Run `sh tests/backend.sh` and `sh tests/menu.sh`. The tests run without internet access.
+Add a sample internship with option **1**, then exit and reopen the tracker. Option **4** should show the saved entry. Choose **2** to check the live listings and **N** to see the next page.
 
 ## Roadmap
 
