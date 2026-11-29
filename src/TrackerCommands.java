@@ -29,7 +29,19 @@ final class TrackerCommands {
                 checkArguments(args, 1, "upcoming");
                 printUpcoming(tracker.upcoming(LocalDate.now()));
             }
-            default -> throw new IllegalArgumentException("Choose add, list, update, or upcoming.");
+            case "search" -> {
+                if (args.length < 2 || args.length > 3) {
+                    throw new IllegalArgumentException("Usage: search TEXT [STATUS]");
+                }
+                Internship.Status status = args.length == 3 ? InternshipTracker.parseStatus(args[2]) : null;
+                List<Internship> matches = tracker.search(args[1], status);
+                if (matches.isEmpty()) {
+                    System.out.println("No matching internships.");
+                } else {
+                    printInternships(matches);
+                }
+            }
+            default -> throw new IllegalArgumentException("Choose add, list, update, upcoming, or search.");
         }
     }
 

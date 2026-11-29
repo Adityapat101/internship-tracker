@@ -36,9 +36,11 @@ java -cp out Main update 1 notes "Ask about the next round"
 java -cp out Main update 1 deadline 2027-12-15
 java -cp out Main update 1 follow-up 2027-12-10
 java -cp out Main upcoming
+java -cp out Main search "robotics"
+java -cp out Main search "" Applied
 ```
 
-The add command prints `Added internship #1.` on the first run. Use the actual ID shown by your list when updating. Upcoming dates include today and are listed from earliest to latest.
+The add command prints `Added internship #1.` on the first run. Use the actual ID shown by your list when updating. Upcoming dates include today and are listed from earliest to latest. Search matches any part of the company or role and ignores capitalization. Add a status after the query to narrow the results, or use an empty query to filter by status alone.
 
 Status can be Interested, Applied, Interviewing, Offer, or Rejected. Dates use `YYYY-MM-DD`. Use `""` to clear a link, date, or note. Tabs and line breaks are rejected in the text fields because they separate data in the TSV file.
 
@@ -52,7 +54,7 @@ Run `sh tests/backend.sh` and `sh tests/menu.sh`. Both tests use temporary direc
 - [x] Update applications by ID.
 - [x] Save and load entries.
 - [x] Show upcoming deadlines and follow-ups.
-- [ ] Search by company or role and filter by status.
+- [x] Search by company or role and filter by status.
 - [ ] Export to CSV.
 - [ ] Add reminders.
 

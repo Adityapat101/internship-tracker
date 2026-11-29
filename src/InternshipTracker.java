@@ -18,6 +18,25 @@ public class InternshipTracker {
         return List.copyOf(store.load());
     }
 
+    public List<Internship> search(String text, Internship.Status status) throws IOException {
+        if (text == null) {
+            throw new IllegalArgumentException("A search needs a query.");
+        }
+        String query = text.strip().toLowerCase(Locale.ROOT);
+        List<Internship> matches = new ArrayList<>();
+        for (Internship internship : list()) {
+            if (status != null && internship.getStatus() != status) {
+                continue;
+            }
+            String company = internship.getCompany().toLowerCase(Locale.ROOT);
+            String role = internship.getRole().toLowerCase(Locale.ROOT);
+            if (company.contains(query) || role.contains(query)) {
+                matches.add(internship);
+            }
+        }
+        return List.copyOf(matches);
+    }
+
     public Internship add(String company, String role, String link) throws IOException {
         if (company == null || role == null || company.isBlank() || role.isBlank()) {
             throw new IllegalArgumentException("Company and role are required.");
