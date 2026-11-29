@@ -10,7 +10,7 @@ Job postings, application updates, and follow-up dates often live in different p
 
 The terminal menu and command-line commands both use the same Java backend. Each entry has an ID, company, role, status, and optional link, deadline, follow-up date, and notes. The tracker saves entries to `data/internships.tsv` relative to the folder you run it from. Git ignores that folder.
 
-The program uses Java's standard library for input, dates, sorting, and file storage. It requires Java 21 or newer. Git is only needed to get the source. No dependencies or account setup are required.
+The tracker uses Java's standard library and requires Java 21 or newer. An internet connection is needed only to look up live internships. No packages or API account are required.
 
 [Design and planning diagram](docs/design.md)
 
@@ -44,9 +44,21 @@ The add command prints `Added internship #1.` on the first run. Use the actual I
 
 Status can be Interested, Applied, Interviewing, Offer, or Rejected. Dates use `YYYY-MM-DD`. Use `""` to clear a link, date, or note. Tabs and line breaks are rejected in the text fields because they separate data in the TSV file.
 
+## Find live internships
+
+```sh
+java -cp out Main find
+```
+
+The command reads Jobicy's public feed for remote internships. Jobicy filters the postings, and Java reads the title, company, location, and Jobicy link from each result. Open the listing to check where you are eligible to work. Results depend on what is currently posted.
+
+To track a result, pass the company, title, and link to `Main add COMPANY ROLE LINK`. It will then appear in the tracker when you choose 2 or run `Main list`.
+
+[Jobicy RSS feed documentation](https://jobicy.com/jobs-rss-feed#rss)
+
 ## Tests
 
-Run `sh tests/backend.sh` and `sh tests/menu.sh`. Both tests use temporary directories.
+Run `sh tests/backend.sh` and `sh tests/menu.sh`. The tests run without internet access.
 
 ## Roadmap
 
@@ -55,6 +67,7 @@ Run `sh tests/backend.sh` and `sh tests/menu.sh`. Both tests use temporary direc
 - [x] Save and load entries.
 - [x] Show upcoming deadlines and follow-ups.
 - [x] Search by company or role and filter by status.
+- [x] Find live remote internships from Jobicy.
 - [ ] Export to CSV.
 - [ ] Add reminders.
 

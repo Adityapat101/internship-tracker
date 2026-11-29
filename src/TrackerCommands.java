@@ -41,7 +41,25 @@ final class TrackerCommands {
                     printInternships(matches);
                 }
             }
-            default -> throw new IllegalArgumentException("Choose add, list, update, upcoming, or search.");
+            case "find" -> {
+                checkArguments(args, 1, "find");
+                findInternships();
+            }
+            default -> throw new IllegalArgumentException("Choose add, list, update, upcoming, search, or find.");
+        }
+    }
+
+    private static void findInternships() throws IOException {
+        List<InternshipFeed.Posting> postings = InternshipFeed.fetch();
+        if (postings.isEmpty()) {
+            System.out.println("No internships found on Jobicy.");
+            return;
+        }
+        System.out.println("Remote internships from Jobicy");
+        for (InternshipFeed.Posting posting : postings) {
+            System.out.println();
+            System.out.println(posting.title() + " | " + posting.company() + " | " + posting.location());
+            System.out.println(posting.link());
         }
     }
 

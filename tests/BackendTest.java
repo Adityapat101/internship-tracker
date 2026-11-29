@@ -1,4 +1,6 @@
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDate;
@@ -11,6 +13,7 @@ public class BackendTest {
         testSparseIds(work.resolve("sparse.tsv"));
         testUpcomingDates(work.resolve("upcoming.tsv"));
         testSearch(work.resolve("search.tsv"));
+        testInternshipFeed();
         testInvalidRecords(work.resolve("invalid.tsv"));
         testUnreadablePath(work.resolve("directory.tsv"));
         System.out.println("Backend tests passed.");
@@ -128,6 +131,42 @@ public class BackendTest {
         check(tracker.search("", Internship.Status.INTERESTED).getFirst().getId() == first.getId(),
                 "An empty query with a status should search by status alone.");
         check(tracker.search("sales", null).isEmpty(), "A missing match should return an empty list.");
+    }
+
+    private static void testInternshipFeed() throws IOException {
+        String rss = """
+                <rss xmlns:j="https://jobicy.com"><channel>
+                  <item>
+                    <title>Software Intern &amp; Research Assistant</title>
+                    <link>https://jobicy.com/jobs/example</link>
+                    <j:company>Maple Robotics</j:company>
+                    <j:location>USA</j:location>
+                    <j:job_type>Internship</j:job_type>
+                  </item>
+                  <item>
+                    <title>Full-Time Engineer</title>
+                    <link>https://jobicy.com/jobs/full-time</link>
+                    <j:job_type>Full Time</j:job_type>
+                  </item>
+                  <item>
+                    <title>Intern 2</title>
+                    <j:job_type>Internship</j:job_type>
+                  </item>
+                </channel></rss>
+                """;
+        List<InternshipFeed.Posting> postings = InternshipFeed.read(
+                new ByteArrayInputStream(rss.getBytes(StandardCharsets.UTF_8)));
+        check(postings.equals(List.of(new InternshipFeed.Posting(
+                "Software Intern & Research Assistant", "Maple Robotics", "USA",
+                "https://jobicy.com/jobs/example"))), "Read only internship posts with working fields.");
+
+        String unsafeRss = "<!DOCTYPE rss [<!ENTITY example SYSTEM 'file:///example'>]><rss/>";
+        try {
+            InternshipFeed.read(new ByteArrayInputStream(unsafeRss.getBytes(StandardCharsets.UTF_8)));
+            throw new AssertionError("The feed parser should reject document type declarations.");
+        } catch (IOException expected) {
+            check(expected.getMessage().contains("could not be parsed"), "Parse errors should be readable.");
+        }
     }
 
     private static void testUnreadablePath(Path directory) throws IOException {
