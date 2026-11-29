@@ -38,4 +38,15 @@ if java -cp . Main update abc status Applied 2> error.txt; then
     exit 1
 fi
 grep -F 'The ID must be a positive number.' error.txt > /dev/null
+
+java -cp . Main search '  ANALYTICS  ' > search.txt
+grep -F 'Data Intern at Harbor Analytics' search.txt > /dev/null
+if grep -F 'Maple Robotics' search.txt > /dev/null; then
+    echo "Search returned an unrelated internship." >&2
+    exit 1
+fi
+java -cp . Main search '' Applied > applied.txt
+grep -F '#1 ' applied.txt > /dev/null
+java -cp . Main search unmatched > none.txt
+grep -Fx 'No matching internships.' none.txt > /dev/null
 echo "Command-line tests passed."

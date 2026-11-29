@@ -10,6 +10,7 @@ public class BackendTest {
         testRestartAndUpdates(work.resolve("new").resolve("internships.tsv"));
         testSparseIds(work.resolve("sparse.tsv"));
         testUpcomingDates(work.resolve("upcoming.tsv"));
+        testSearch(work.resolve("search.tsv"));
         testInvalidRecords(work.resolve("invalid.tsv"));
         testUnreadablePath(work.resolve("directory.tsv"));
         System.out.println("Backend tests passed.");
@@ -107,6 +108,26 @@ public class BackendTest {
         expectInvalidFile(file, valid + "8\tMaple\tIntern\tINTERESTED\t\t2027-02-29\t\t\n", 2);
         expectInvalidFile(file, valid + "8\tMaple\tIntern\tUNKNOWN\t\t\t\t\n", 2);
         expectInvalidFile(file, valid + "8\tMaple\tIntern\n", 2);
+    }
+
+    private static void testSearch(Path file) throws IOException {
+        InternshipTracker tracker = new InternshipTracker(file);
+        check(tracker.search("data", null).isEmpty(), "Search should work on an empty list.");
+        Internship first = tracker.add("Café Data", "Software Intern", "");
+        Internship second = tracker.add("Harbor Analytics", "Data Intern", "");
+        tracker.update(second.getId(), "status", "Applied");
+
+        List<Integer> matches = tracker.search("  DATA  ", null).stream()
+                .map(Internship::getId).toList();
+        check(matches.equals(List.of(first.getId(), second.getId())),
+                "Search should match part of the company or role and ignore case and spaces.");
+        check(tracker.search("CAFÉ", null).getFirst().getId() == first.getId(),
+                "Search should match non-ASCII letters case-insensitively.");
+        check(tracker.search("data", Internship.Status.APPLIED).getFirst().getId() == second.getId(),
+                "Status should narrow the text search.");
+        check(tracker.search("", Internship.Status.INTERESTED).getFirst().getId() == first.getId(),
+                "An empty query with a status should search by status alone.");
+        check(tracker.search("sales", null).isEmpty(), "A missing match should return an empty list.");
     }
 
     private static void testUnreadablePath(Path directory) throws IOException {
