@@ -37,8 +37,6 @@ java -cp out Main
 
 Choose 1 to enter a company and role, 2 to view your internships, or 3 to exit. The list starts empty each time you run the program.
 
-Run `sh tests/menu.sh` to check the terminal menu.
-
 ## Notes
 
 - [Design](docs/design.md)
