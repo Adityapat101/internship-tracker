@@ -24,7 +24,7 @@ javac -d out src/*.java
 java -cp out Main
 ```
 
-In the menu, choose 1 to add an internship, 2 to view saved entries, or 3 to exit. Changes are saved immediately.
+Choose 1 to add an internship, 2 to find live internships, 3 to exit, or 4 to view saved entries. Changes are saved immediately.
 
 You can run actions directly from the terminal as well.
 
@@ -46,13 +46,17 @@ Status can be Interested, Applied, Interviewing, Offer, or Rejected. Dates use `
 
 ## Find live internships
 
+Choose **2** in the menu to see up to five postings. Type **N** and press Enter for the next five, or press Enter on its own to return to the menu.
+
+You can also print the first page directly.
+
 ```sh
 java -cp out Main find
 ```
 
 The command reads Jobicy's public feed for remote internships. Jobicy filters the postings, and Java reads the title, company, location, and Jobicy link from each result. Open the listing to check where you are eligible to work. Results depend on what is currently posted.
 
-To track a result, pass the company, title, and link to `Main add COMPANY ROLE LINK`. It will then appear in the tracker when you choose 2 or run `Main list`.
+To track a result, pass the company, title, and link to `Main add COMPANY ROLE LINK`. It will then appear in the tracker when you choose 4 or run `Main list`.
 
 [Jobicy RSS feed documentation](https://jobicy.com/jobs-rss-feed#rss)
 

@@ -3,6 +3,8 @@ import java.time.LocalDate;
 import java.util.List;
 
 final class TrackerCommands {
+    private static final int PAGE_SIZE = 5;
+
     private TrackerCommands() {
     }
 
@@ -43,24 +45,31 @@ final class TrackerCommands {
             }
             case "find" -> {
                 checkArguments(args, 1, "find");
-                findInternships();
+                List<InternshipFeed.Posting> postings = InternshipFeed.fetch();
+                int next = printLivePage(postings, 0);
+                if (next < postings.size()) {
+                    System.out.println("Choose option 2 in the menu to see more pages.");
+                }
             }
             default -> throw new IllegalArgumentException("Choose add, list, update, upcoming, search, or find.");
         }
     }
 
-    private static void findInternships() throws IOException {
-        List<InternshipFeed.Posting> postings = InternshipFeed.fetch();
+    static int printLivePage(List<InternshipFeed.Posting> postings, int start) {
         if (postings.isEmpty()) {
             System.out.println("No internships found on Jobicy.");
-            return;
+            return 0;
         }
-        System.out.println("Remote internships from Jobicy");
-        for (InternshipFeed.Posting posting : postings) {
+        int end = Math.min(start + PAGE_SIZE, postings.size());
+        System.out.println("Remote internships from Jobicy (" + (start + 1) + "-" + end
+                + " of " + postings.size() + ")");
+        for (int i = start; i < end; i++) {
+            InternshipFeed.Posting posting = postings.get(i);
             System.out.println();
             System.out.println(posting.title() + " | " + posting.company() + " | " + posting.location());
             System.out.println(posting.link());
         }
+        return end;
     }
 
     private static void checkArguments(String[] args, int count, String usage) {

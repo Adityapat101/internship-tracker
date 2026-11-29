@@ -1,9 +1,12 @@
 import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
 
 public class BackendTest {
@@ -14,6 +17,7 @@ public class BackendTest {
         testUpcomingDates(work.resolve("upcoming.tsv"));
         testSearch(work.resolve("search.tsv"));
         testInternshipFeed();
+        testLivePages();
         testInvalidRecords(work.resolve("invalid.tsv"));
         testUnreadablePath(work.resolve("directory.tsv"));
         System.out.println("Backend tests passed.");
@@ -176,6 +180,47 @@ public class BackendTest {
             throw new AssertionError("A directory is not a missing data file.");
         } catch (IOException expected) {
             check(Files.isDirectory(directory), "A failed load should preserve the directory.");
+        }
+    }
+
+    private static void testLivePages() {
+        List<InternshipFeed.Posting> postings = new ArrayList<>();
+        for (int i = 1; i <= 7; i++) {
+            postings.add(new InternshipFeed.Posting("Intern " + i, "Company " + i, "Location " + i,
+                    "https://example.org/intern-" + i));
+        }
+
+        PrintStream original = System.out;
+        ByteArrayOutputStream output = new ByteArrayOutputStream();
+        try (PrintStream captured = new PrintStream(output, true, StandardCharsets.UTF_8)) {
+            System.setOut(captured);
+
+            int next = TrackerCommands.printLivePage(postings, 0);
+            String first = output.toString(StandardCharsets.UTF_8);
+            check(next == 5 && first.contains("Remote internships from Jobicy (1-5 of 7)"),
+                    "The first page should advance past the first five results.");
+            check(first.contains("Intern 1") && first.contains("Company 1")
+                    && first.contains("Location 1") && first.contains("https://example.org/intern-1"),
+                    "Each listing should show the title, company, location, and link.");
+            check(first.contains("https://example.org/intern-5")
+                    && !first.contains("https://example.org/intern-6"),
+                    "The first page should stop after five postings.");
+
+            output.reset();
+            int end = TrackerCommands.printLivePage(postings, next);
+            String last = output.toString(StandardCharsets.UTF_8);
+            check(end == 7 && last.contains("Remote internships from Jobicy (6-7 of 7)")
+                    && last.contains("https://example.org/intern-6")
+                    && last.contains("https://example.org/intern-7")
+                    && !last.contains("https://example.org/intern-5"),
+                    "The final page should show only the remaining postings.");
+
+            output.reset();
+            check(TrackerCommands.printLivePage(List.of(), 0) == 0
+                    && output.toString(StandardCharsets.UTF_8).strip().equals("No internships found on Jobicy."),
+                    "An empty feed should explain that there are no results.");
+        } finally {
+            System.setOut(original);
         }
     }
 

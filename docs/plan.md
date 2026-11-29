@@ -1,6 +1,6 @@
 # Build plan
 
-The backend reference branch covers these nine steps. It keeps the original terminal menu and uses command-line arguments for updating entries and viewing dates. Successful edits are saved immediately.
+The backend reference branch covers these nine steps. The terminal menu can also show live internships in pages of five. Command-line arguments are used for updating entries and viewing dates. Successful edits are saved immediately.
 
 1. **Set up the project.** Add the Java starter, GitHub repo, README, and planning notes. Compile and run the starter.
 2. **Make the `Internship` class.** Add the ID, company, role, status, link, dates, and notes. Put a few made-up entries in an `ArrayList` and display them.
